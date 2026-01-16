@@ -1,5 +1,18 @@
 # Koinos MetaMask Snap - Project Status
 
+> **⚠️ DISCLAIMER - EARLY BETA SOFTWARE ⚠️**
+>
+> This software is in **early beta** and has **NOT been audited or formally reviewed**.
+>
+> - **USE AT YOUR OWN RISK** - This code may contain bugs, security vulnerabilities, or unexpected behavior
+> - **DO NOT USE WITH SIGNIFICANT FUNDS** - Only use with small amounts you can afford to lose
+> - **NOT PRODUCTION READY** - This is experimental software for testing and development purposes
+> - **NO WARRANTY** - This software is provided "as is" without warranty of any kind
+>
+> By using this software, you acknowledge that you understand these risks and accept full responsibility for any loss of funds or other damages that may occur.
+
+---
+
 ## Overview
 
 A MetaMask Snap that enables Koinos blockchain support within MetaMask Flask, along with a Chrome extension that provides Kondor wallet API compatibility for existing Koinos dApps.
