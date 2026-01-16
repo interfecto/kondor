@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Koinos Snap - dApp Injector</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 700px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #0f0f23;
+      color: #eee;
+    }
+    h1 { color: #00d4aa; margin-bottom: 8px; }
+    .subtitle { color: #888; margin-bottom: 24px; font-size: 14px; }
+    .card {
+      background: #1a1a2e;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 16px 0;
+      border: 1px solid #2a2a4e;
+    }
+    .bookmarklet {
+      display: inline-block;
+      background: linear-gradient(135deg, #00d4aa, #00b894);
+      color: #0f0f23;
+      padding: 14px 28px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: move;
+    }
+    .bookmarklet:hover { opacity: 0.9; }
+    code {
+      background: #0f0f23;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    ol { line-height: 2; }
+    .warning {
+      background: #f0db4f22;
+      border: 1px solid #f0db4f;
+      color: #f0db4f;
+      padding: 12px;
+      border-radius: 8px;
+      margin: 16px 0;
+    }
+    a { color: #00d4aa; }
+    .dapp-links a {
+      display: inline-block;
+      margin: 8px 12px 8px 0;
+      padding: 8px 16px;
+      background: #2a2a4e;
+      border-radius: 6px;
+      text-decoration: none;
+    }
+    .dapp-links a:hover { background: #3a3a5e; }
+  </style>
+</head>
+<body>
+  <h1>Koinos Snap dApp Injector</h1>
+  <p class="subtitle">Use MetaMask Snap with existing Koinos dApps</p>
+
+  <div class="card">
+    <h3>Step 1: Drag this to your bookmarks bar</h3>
+    <p>
+      <a class="bookmarklet" href="javascript:(function(){if(window.kondor&&window.kondor._snapInjected){alert('Koinos Snap already injected!');return;}var s=document.createElement('script');s.src='http://localhost:3001/kondor-compat.js?t='+Date.now();s.onload=function(){window.kondor._snapInjected=true;alert('Koinos Snap injected! You can now connect your wallet.');};s.onerror=function(){alert('Failed to load. Make sure localhost:3001 is running.');};document.head.appendChild(s);})();">
+        🔌 Inject Koinos Snap
+      </a>
+    </p>
+    <p style="color:#888;font-size:13px;margin-top:12px;">
+      Drag the button above to your bookmarks bar (or right-click → Bookmark this link)
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>Step 2: Go to a Koinos dApp</h3>
+    <div class="dapp-links">
+      <a href="https://app.koindx.com/swap" target="_blank">KoinDX</a>
+      <a href="https://kollection.app" target="_blank">Kollection</a>
+      <a href="https://burnkoin.com" target="_blank">BurnKoin</a>
+      <a href="https://kap.domains" target="_blank">KAP Domains</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Step 3: Click the bookmarklet</h3>
+    <p>Once on the dApp, click the <code>🔌 Inject Koinos Snap</code> bookmark.</p>
+    <p>You'll see an alert confirming the injection. Then connect your wallet normally.</p>
+  </div>
+
+  <div class="warning">
+    <strong>Note:</strong> The Snap server must be running on <code>localhost:8080</code> and the file server on <code>localhost:3001</code>
+  </div>
+
+  <div class="card">
+    <h3>How it works</h3>
+    <p>The bookmarklet injects a <code>window.kondor</code> compatibility layer that redirects all Kondor wallet calls to your MetaMask Snap. Existing dApps work without any modifications.</p>
+  </div>
+</body>
+</html>

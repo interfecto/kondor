@@ -1,0 +1,37 @@
+{
+  "version": "0.1.0",
+  "description": "Koinos wallet for MetaMask - manage Koinos accounts and sign transactions",
+  "proposedName": "Koinos Snap",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/polygoonio/koinos-snap.git"
+  },
+  "source": {
+    "shasum": "j/OEMAonnTJGaKesZYlwlJsfPhI73XWhinWeoiBThto=",
+    "location": {
+      "npm": {
+        "filePath": "dist/bundle.js",
+        "packageName": "koinos-snap",
+        "registry": "https://registry.npmjs.org/"
+      }
+    }
+  },
+  "initialPermissions": {
+    "snap_dialog": {},
+    "snap_manageState": {},
+    "snap_notify": {},
+    "endowment:rpc": {
+      "dapps": true,
+      "snaps": false
+    },
+    "endowment:network-access": {},
+    "endowment:page-home": {},
+    "snap_getBip44Entropy": [
+      {
+        "coinType": 659
+      }
+    ]
+  },
+  "platformVersion": "4.4.2",
+  "manifestVersion": "0.1"
+}

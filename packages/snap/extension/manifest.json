@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Koinos Snap Bridge",
+  "version": "1.1.1",
+  "description": "Bridges Koinos dApps to MetaMask Snap",
+  "permissions": [],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "host_permissions": [
+    "https://app.koindx.com/*",
+    "https://kollection.app/*",
+    "https://burnkoin.com/*",
+    "https://kap.domains/*",
+    "https://*.koinos.io/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://app.koindx.com/*",
+        "https://kollection.app/*",
+        "https://burnkoin.com/*",
+        "https://kap.domains/*"
+      ],
+      "js": ["inject.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["kondor-compat.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

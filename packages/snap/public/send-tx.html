@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Koinos Snap - Send Transaction</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 500px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #0f0f23;
+      color: #eee;
+    }
+    h1 { color: #00d4aa; margin-bottom: 8px; }
+    .subtitle { color: #888; margin-bottom: 24px; font-size: 14px; }
+    .card {
+      background: #1a1a2e;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 16px 0;
+      border: 1px solid #2a2a4e;
+    }
+    button {
+      background: linear-gradient(135deg, #00d4aa, #00b894);
+      color: #0f0f23;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+      width: 100%;
+      margin-top: 12px;
+    }
+    button:hover { opacity: 0.9; }
+    button:disabled { background: #444; cursor: not-allowed; }
+    button.secondary {
+      background: transparent;
+      border: 2px solid #00d4aa;
+      color: #00d4aa;
+    }
+    input {
+      width: 100%;
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid #2a2a4e;
+      background: #0f0f23;
+      color: #eee;
+      font-size: 16px;
+      margin: 8px 0;
+    }
+    input:focus { outline: none; border-color: #00d4aa; }
+    label { color: #888; font-size: 13px; display: block; margin-top: 12px; }
+    .balance { font-size: 28px; font-weight: bold; color: #00d4aa; }
+    .address {
+      font-family: monospace;
+      font-size: 12px;
+      color: #888;
+      word-break: break-all;
+    }
+    .status {
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 16px;
+      font-size: 14px;
+    }
+    .status.success { background: #00d4aa22; border: 1px solid #00d4aa; color: #00d4aa; }
+    .status.error { background: #ff6b6b22; border: 1px solid #ff6b6b; color: #ff6b6b; }
+    .status.pending { background: #f0db4f22; border: 1px solid #f0db4f; color: #f0db4f; }
+    a { color: #00d4aa; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Send KOIN</h1>
+  <p class="subtitle">Mainnet • MetaMask Snap</p>
+
+  <!-- Connect Section -->
+  <div class="card" id="connectCard">
+    <button id="connectBtn">Connect Wallet</button>
+  </div>
+
+  <!-- Account Section -->
+  <div class="card hidden" id="accountCard">
+    <div class="balance" id="balanceDisplay">-- KOIN</div>
+    <div class="address" id="addressDisplay">--</div>
+    <button id="refreshBtn" class="secondary" style="margin-top:16px">Refresh Balance</button>
+  </div>
+
+  <!-- Send Section -->
+  <div class="card hidden" id="sendCard">
+    <label>Recipient Address</label>
+    <input type="text" id="recipient" placeholder="1ABC...">
+
+    <label>Amount (KOIN)</label>
+    <input type="number" id="amount" placeholder="0.00" step="0.00000001">
+
+    <button id="sendBtn">Send KOIN</button>
+
+    <div id="txStatus" class="status hidden"></div>
+  </div>
+
+  <!-- Load koilib from CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/koilib@9.1.1/dist/koinos.min.js"></script>
+
+  <!-- Kondor compatibility layer -->
+  <script src="kondor-compat.js"></script>
+
+  <script>
+    // KOIN contract on mainnet (KCS-4 upgraded)
+    const KOIN_CONTRACT = '19GYjDBVXU7keLbYvMLazsGQn3GTWHjHkK';
+    const RPC_URL = 'http://46.62.245.240:8081';
+
+    // Get koilib classes (browser build exposes as globals)
+    const ProviderClass = window.Provider || (window.koilib && window.koilib.Provider);
+    const ContractClass = window.Contract || (window.koilib && window.koilib.Contract);
+    const utilsObj = window.utils || (window.koilib && window.koilib.utils);
+
+    // State
+    let connectedAddress = null;
+    let signer = null;
+    let provider = null;
+
+    // Elements
+    const connectCard = document.getElementById('connectCard');
+    const accountCard = document.getElementById('accountCard');
+    const sendCard = document.getElementById('sendCard');
+    const connectBtn = document.getElementById('connectBtn');
+    const balanceDisplay = document.getElementById('balanceDisplay');
+    const addressDisplay = document.getElementById('addressDisplay');
+    const txStatus = document.getElementById('txStatus');
+
+    function showStatus(message, type) {
+      txStatus.textContent = message;
+      txStatus.className = `status ${type}`;
+      txStatus.classList.remove('hidden');
+    }
+
+    // Connect wallet
+    connectBtn.onclick = async () => {
+      try {
+        connectBtn.disabled = true;
+        connectBtn.textContent = 'Connecting...';
+
+        const accounts = await window.kondor.getAccounts();
+
+        if (!accounts || accounts.length === 0) {
+          alert('No accounts found. Create one in the Snap first.');
+          return;
+        }
+
+        connectedAddress = accounts[0].address;
+        signer = await window.kondor.getSigner(connectedAddress);
+        provider = new ProviderClass([RPC_URL]);
+        signer.provider = provider;
+
+        addressDisplay.textContent = connectedAddress;
+        connectCard.classList.add('hidden');
+        accountCard.classList.remove('hidden');
+        sendCard.classList.remove('hidden');
+
+        await refreshBalance();
+      } catch (e) {
+        alert('Connection failed: ' + e.message);
+      } finally {
+        connectBtn.disabled = false;
+        connectBtn.textContent = 'Connect Wallet';
+      }
+    };
+
+    // Refresh balance - fetch from KOIN contract
+    async function refreshBalance() {
+      try {
+        balanceDisplay.textContent = 'Loading...';
+
+        // Create KOIN contract for reading balance
+        const koin = new ContractClass({
+          id: KOIN_CONTRACT,
+          abi: utilsObj.tokenAbi,
+          provider,
+        });
+
+        // Call balanceOf
+        const { result } = await koin.functions.balanceOf({
+          owner: connectedAddress,
+        });
+
+        // Format balance (8 decimals)
+        const balance = result?.value || '0';
+        const formatted = utilsObj.formatUnits(balance, 8);
+        balanceDisplay.textContent = `${parseFloat(formatted).toFixed(4)} KOIN`;
+      } catch (e) {
+        console.error('Balance fetch error:', e);
+        balanceDisplay.innerHTML = `<a href="https://koinosblocks.com/address/${connectedAddress}" target="_blank" style="color:#00d4aa">View on Explorer</a>`;
+      }
+    }
+
+    document.getElementById('refreshBtn').onclick = refreshBalance;
+
+    // Send transaction
+    document.getElementById('sendBtn').onclick = async () => {
+      const recipient = document.getElementById('recipient').value.trim();
+      const amountStr = document.getElementById('amount').value.trim();
+
+      if (!recipient) {
+        showStatus('Enter recipient address', 'error');
+        return;
+      }
+      if (!amountStr || parseFloat(amountStr) <= 0) {
+        showStatus('Enter valid amount', 'error');
+        return;
+      }
+
+      try {
+        showStatus('Building transaction...', 'pending');
+
+        const amount = utilsObj.parseUnits(amountStr, 8);
+
+        // Create KOIN contract (provider only for building, not sending)
+        const koin = new ContractClass({
+          id: KOIN_CONTRACT,
+          abi: utilsObj.tokenAbi,
+          provider,
+          signer,
+        });
+
+        showStatus('Please approve in MetaMask...', 'pending');
+
+        // Build and sign the transfer (don't send yet)
+        const { transaction, receipt } = await koin.functions.transfer({
+          from: connectedAddress,
+          to: recipient,
+          value: amount,
+        }, {
+          rcLimit: 1_00000000, // 1 KOIN worth of mana (100M)
+        });
+
+        if (receipt && receipt.error_message) {
+          showStatus(`Error: ${receipt.error_message}`, 'error');
+        } else {
+          const txId = transaction?.id || 'unknown';
+          showStatus(`Success! TX: ${txId.slice(0, 20)}...`, 'success');
+          setTimeout(refreshBalance, 3000);
+        }
+      } catch (e) {
+        console.error('Send error:', e);
+        // If it's the RPC error, try to extract more details
+        if (e.message && e.message.includes('Unable to translate')) {
+          showStatus(`RPC format error - try refreshing the page`, 'error');
+        } else {
+          showStatus(`Failed: ${e.message}`, 'error');
+        }
+      }
+    };
+
+    // Check dependencies
+    if (typeof window.kondor === 'undefined') {
+      alert('Kondor compatibility layer not loaded');
+    }
+
+    // Debug: log koilib availability
+    console.log('koilib check:', {
+      Provider: typeof Provider,
+      Contract: typeof Contract,
+      utils: typeof utils,
+      koilib: typeof koilib,
+      Koinos: typeof Koinos
+    });
+
+    if (!ContractClass || !utilsObj) {
+      alert('koilib failed to load. Check console.');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Koinos Snap Demo</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #1a1a2e;
+      color: #eee;
+    }
+    h1 { color: #00d4aa; }
+    button {
+      background: #00d4aa;
+      color: #1a1a2e;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      margin: 8px 8px 8px 0;
+    }
+    button:hover { background: #00b894; }
+    button:disabled { background: #555; cursor: not-allowed; }
+    .output {
+      background: #16213e;
+      padding: 16px;
+      border-radius: 8px;
+      margin-top: 20px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      font-family: monospace;
+      font-size: 14px;
+    }
+    .error { color: #ff6b6b; }
+    .success { color: #00d4aa; }
+    .section {
+      margin: 24px 0;
+      padding: 16px;
+      background: #16213e;
+      border-radius: 8px;
+    }
+    h2 { margin-top: 0; color: #00d4aa; font-size: 18px; }
+    input {
+      padding: 8px 12px;
+      border-radius: 4px;
+      border: 1px solid #333;
+      background: #1a1a2e;
+      color: #eee;
+      margin-right: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Koinos Snap Demo</h1>
+  <p>Test the Koinos MetaMask Snap locally.</p>
+
+  <div class="section">
+    <h2>1. Connect Snap</h2>
+    <button id="connect">Connect Koinos Snap</button>
+    <span id="connectStatus"></span>
+  </div>
+
+  <div class="section">
+    <h2>2. Account Management</h2>
+    <button id="getAccounts">Get Accounts</button>
+    <button id="createAccount">Create Account</button>
+  </div>
+
+  <div class="section">
+    <h2>3. Network</h2>
+    <button id="getNetwork">Get Network</button>
+    <button id="switchMainnet">Switch to Mainnet</button>
+    <button id="switchTestnet">Switch to Testnet</button>
+  </div>
+
+  <div class="section">
+    <h2>4. Sign Message</h2>
+    <input type="text" id="messageInput" placeholder="Enter message to sign" value="Hello Koinos!">
+    <button id="signMessage">Sign Message</button>
+  </div>
+
+  <div class="output" id="output">Output will appear here...</div>
+
+  <script>
+    // Use local snap for development, npm package for production
+    const SNAP_ID = 'local:http://localhost:8080';
+    // const SNAP_ID = 'npm:koinos-snap';
+
+    const output = document.getElementById('output');
+    let accounts = [];
+
+    function log(message, isError = false) {
+      const timestamp = new Date().toLocaleTimeString();
+      const prefix = isError ? '[ERROR]' : '[INFO]';
+      output.innerHTML = `${timestamp} ${prefix}\n${typeof message === 'string' ? message : JSON.stringify(message, null, 2)}`;
+      output.className = `output ${isError ? 'error' : 'success'}`;
+    }
+
+    async function invokeSnap(method, params) {
+      return await ethereum.request({
+        method: 'wallet_invokeSnap',
+        params: {
+          snapId: SNAP_ID,
+          request: { method, params }
+        }
+      });
+    }
+
+    // Connect
+    document.getElementById('connect').onclick = async () => {
+      try {
+        await ethereum.request({
+          method: 'wallet_requestSnaps',
+          params: { [SNAP_ID]: {} }
+        });
+        document.getElementById('connectStatus').textContent = ' Connected!';
+        log('Snap connected successfully!');
+      } catch (e) {
+        log(e.message, true);
+      }
+    };
+
+    // Get Accounts
+    document.getElementById('getAccounts').onclick = async () => {
+      try {
+        accounts = await invokeSnap('koinos_getAccounts');
+        log(accounts.length ? accounts : 'No accounts yet. Create one first.');
+      } catch (e) {
+        log(e.message, true);
+      }
+    };
+
+    // Create Account
+    document.getElementById('createAccount').onclick = async () => {
+      try {
+        const result = await invokeSnap('koinos_createAccount', { name: `Account ${accounts.length + 1}` });
+        accounts.push(result);
+        log(result);
+      } catch (e) {
+        log(e.message, true);
+      }
+    };
+
+    // Get Network
+    document.getElementById('getNetwork').onclick = async () => {
+      try {
+        const result = await invokeSnap('koinos_getNetwork');
+        log(result);
+      } catch (e) {
+        log(e.message, true);
+      }
+    };
+
+    // Switch to Mainnet
+    document.getElementById('switchMainnet').onclick = async () => {
+      try {
+        const result = await invokeSnap('koinos_setNetwork', { network: 'mainnet' });
+        log(result);
+      } catch (e) {
+        log(e.message, true);
+      }
+    };
+
+    // Switch to Testnet
+    document.getElementById('switchTestnet').onclick = async () => {
+      try {
+        const result = await invokeSnap('koinos_setNetwork', { network: 'harbinger' });
+        log(result);
+      } catch (e) {
+        log(e.message, true);
+      }
+    };
+
+    // Sign Message
+    document.getElementById('signMessage').onclick = async () => {
+      try {
+        if (!accounts.length) {
+          log('Create an account first!', true);
+          return;
+        }
+        const message = document.getElementById('messageInput').value;
+        const result = await invokeSnap('koinos_signMessage', {
+          message,
+          address: accounts[0].address
+        });
+        log(result);
+      } catch (e) {
+        log(e.message, true);
+      }
+    };
+
+    // Check if MetaMask is installed
+    if (typeof window.ethereum === 'undefined') {
+      log('MetaMask Flask is not installed. Please install it from https://metamask.io/flask/', true);
+    }
+  </script>
+</body>
+</html>

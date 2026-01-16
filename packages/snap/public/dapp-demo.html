@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Koinos dApp Demo (using Kondor compatibility)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #0f0f23;
+      color: #eee;
+    }
+    h1 { color: #f0db4f; margin-bottom: 8px; }
+    .subtitle { color: #888; margin-bottom: 24px; }
+    .card {
+      background: #1a1a2e;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 16px 0;
+      border: 1px solid #2a2a4e;
+    }
+    .card h2 {
+      margin: 0 0 16px 0;
+      color: #00d4aa;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button {
+      background: linear-gradient(135deg, #00d4aa, #00b894);
+      color: #0f0f23;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      margin: 4px 8px 4px 0;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 212, 170, 0.3);
+    }
+    button:disabled {
+      background: #444;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    button.secondary {
+      background: transparent;
+      border: 1px solid #00d4aa;
+      color: #00d4aa;
+    }
+    .output {
+      background: #0f0f23;
+      padding: 16px;
+      border-radius: 8px;
+      margin-top: 12px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 12px;
+      border: 1px solid #2a2a4e;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .error { color: #ff6b6b; border-color: #ff6b6b; }
+    .success { color: #00d4aa; border-color: #00d4aa; }
+    .warning { color: #f0db4f; border-color: #f0db4f; }
+    .account-badge {
+      background: #2a2a4e;
+      padding: 8px 16px;
+      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: monospace;
+      font-size: 14px;
+    }
+    .account-badge .address {
+      color: #00d4aa;
+    }
+    .status-indicator {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 8px;
+    }
+    .status-connected { background: #00d4aa; }
+    .status-disconnected { background: #ff6b6b; }
+    input, textarea {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid #2a2a4e;
+      background: #0f0f23;
+      color: #eee;
+      width: 100%;
+      margin: 8px 0;
+      font-family: monospace;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: #00d4aa;
+    }
+    label {
+      display: block;
+      margin-top: 12px;
+      color: #888;
+      font-size: 13px;
+    }
+    .row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .info-box {
+      background: #1a1a2e;
+      border-left: 3px solid #f0db4f;
+      padding: 12px 16px;
+      margin: 16px 0;
+      font-size: 13px;
+      color: #ccc;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .badge-snap { background: #00d4aa33; color: #00d4aa; }
+    .badge-kondor { background: #f0db4f33; color: #f0db4f; }
+  </style>
+</head>
+<body>
+  <h1>Koinos dApp Demo</h1>
+  <p class="subtitle">
+    This simulates a typical Koinos dApp using the <span class="badge badge-kondor">kondor</span> API,
+    powered by the <span class="badge badge-snap">MetaMask Snap</span>
+  </p>
+
+  <div class="info-box">
+    This page uses <code>window.kondor</code> just like real Koinos dApps (KoinCity, Koinos Pro, etc.).
+    The compatibility layer routes all calls through your MetaMask Snap.
+  </div>
+
+  <!-- Connection Card -->
+  <div class="card">
+    <h2>
+      <span class="status-indicator" id="statusIndicator"></span>
+      Wallet Connection
+    </h2>
+    <p id="connectionStatus">Not connected</p>
+    <button id="connectBtn">Connect Wallet</button>
+    <button id="disconnectBtn" class="secondary" style="display:none">Disconnect</button>
+  </div>
+
+  <!-- Account Info Card -->
+  <div class="card" id="accountCard" style="display:none">
+    <h2>Connected Account</h2>
+    <div id="accountInfo"></div>
+    <div style="margin-top: 16px">
+      <button id="copyAddress" class="secondary">Copy Address</button>
+      <button id="viewExplorer" class="secondary">View on Explorer</button>
+    </div>
+  </div>
+
+  <!-- Balance Card (Simulated) -->
+  <div class="card" id="balanceCard" style="display:none">
+    <h2>Token Balance</h2>
+    <p style="color:#888;font-size:13px">Fetching balance from mainnet...</p>
+    <div id="balanceInfo">
+      <div style="font-size: 32px; font-weight: bold; color: #00d4aa">-- KOIN</div>
+      <div style="color: #888; font-size: 14px">$--.-- USD</div>
+    </div>
+    <button id="refreshBalance" class="secondary" style="margin-top: 12px">Refresh</button>
+  </div>
+
+  <!-- Sign Message Card -->
+  <div class="card" id="signCard" style="display:none">
+    <h2>Sign Message</h2>
+    <p style="color:#888;font-size:13px">dApps use this to verify you own the address</p>
+    <label>Message to sign</label>
+    <input type="text" id="messageToSign" placeholder="Enter a message..." value="Sign in to KoinCity at 2024-01-16T12:00:00Z">
+    <button id="signMessageBtn">Sign Message</button>
+    <div class="output" id="signOutput" style="display:none"></div>
+  </div>
+
+  <!-- Transfer Card (Demo) -->
+  <div class="card" id="transferCard" style="display:none">
+    <h2>Transfer KOIN (Demo)</h2>
+    <p style="color:#888;font-size:13px">This simulates a token transfer - won't actually send</p>
+    <label>Recipient Address</label>
+    <input type="text" id="recipientAddress" placeholder="1ABC...xyz" value="1NsQbH5AHg1lhvmGkAQPgKfD9LvHMQXwkq">
+    <label>Amount (KOIN)</label>
+    <input type="number" id="transferAmount" placeholder="0.00" value="10">
+    <button id="transferBtn">Sign & Send Transaction</button>
+    <div class="output" id="transferOutput" style="display:none"></div>
+  </div>
+
+  <!-- Network Info Card -->
+  <div class="card" id="networkCard" style="display:none">
+    <h2>Network Info</h2>
+    <div id="networkInfo">
+      <div><strong>Network:</strong> <span id="networkName">-</span></div>
+      <div><strong>Chain ID:</strong> <span id="chainId" style="font-family:monospace;font-size:11px">-</span></div>
+      <div><strong>RPC:</strong> <span id="rpcUrl" style="font-family:monospace;font-size:12px">-</span></div>
+    </div>
+  </div>
+
+  <!-- Log Output -->
+  <div class="card">
+    <h2>Activity Log</h2>
+    <div class="output" id="logOutput">Waiting for wallet connection...</div>
+  </div>
+
+  <!-- Include the Kondor compatibility layer -->
+  <script src="kondor-compat.js"></script>
+
+  <script>
+    // State
+    let connectedAccount = null;
+
+    // Elements
+    const statusIndicator = document.getElementById('statusIndicator');
+    const connectionStatus = document.getElementById('connectionStatus');
+    const connectBtn = document.getElementById('connectBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const accountCard = document.getElementById('accountCard');
+    const accountInfo = document.getElementById('accountInfo');
+    const balanceCard = document.getElementById('balanceCard');
+    const signCard = document.getElementById('signCard');
+    const transferCard = document.getElementById('transferCard');
+    const networkCard = document.getElementById('networkCard');
+    const logOutput = document.getElementById('logOutput');
+
+    function log(message, type = 'info') {
+      const timestamp = new Date().toLocaleTimeString();
+      const icon = type === 'error' ? '❌' : type === 'success' ? '✅' : 'ℹ️';
+      const entry = `${timestamp} ${icon} ${message}\n`;
+      logOutput.textContent = entry + logOutput.textContent;
+      logOutput.className = `output ${type}`;
+    }
+
+    function updateConnectionUI(connected, account = null) {
+      statusIndicator.className = `status-indicator ${connected ? 'status-connected' : 'status-disconnected'}`;
+      connectionStatus.textContent = connected ? `Connected as ${account?.address?.slice(0,8)}...${account?.address?.slice(-6)}` : 'Not connected';
+      connectBtn.style.display = connected ? 'none' : 'inline-block';
+      disconnectBtn.style.display = connected ? 'inline-block' : 'none';
+      accountCard.style.display = connected ? 'block' : 'none';
+      balanceCard.style.display = connected ? 'block' : 'none';
+      signCard.style.display = connected ? 'block' : 'none';
+      transferCard.style.display = connected ? 'block' : 'none';
+      networkCard.style.display = connected ? 'block' : 'none';
+
+      if (connected && account) {
+        accountInfo.innerHTML = `
+          <div class="account-badge">
+            <span class="address">${account.address}</span>
+          </div>
+          <div style="margin-top:8px;color:#888;font-size:12px">
+            Public Key: ${account.publicKey?.slice(0,16)}...
+          </div>
+        `;
+      }
+    }
+
+    // Connect Wallet - Uses window.kondor (compatibility layer)
+    connectBtn.onclick = async () => {
+      try {
+        log('Requesting wallet connection via window.kondor...');
+
+        // This is exactly how real Koinos dApps connect!
+        const accounts = await window.kondor.getAccounts();
+
+        if (accounts && accounts.length > 0) {
+          connectedAccount = accounts[0];
+          updateConnectionUI(true, connectedAccount);
+          log(`Connected! Address: ${connectedAccount.address}`, 'success');
+
+          // Fetch network info
+          await fetchNetworkInfo();
+          // Fetch balance
+          await fetchBalance();
+        } else {
+          log('No accounts found. Create one in MetaMask first.', 'error');
+        }
+      } catch (error) {
+        log(`Connection failed: ${error.message}`, 'error');
+      }
+    };
+
+    // Disconnect
+    disconnectBtn.onclick = () => {
+      connectedAccount = null;
+      updateConnectionUI(false);
+      log('Disconnected from wallet');
+    };
+
+    // Copy Address
+    document.getElementById('copyAddress').onclick = () => {
+      if (connectedAccount) {
+        navigator.clipboard.writeText(connectedAccount.address);
+        log('Address copied to clipboard', 'success');
+      }
+    };
+
+    // View on Explorer
+    document.getElementById('viewExplorer').onclick = () => {
+      if (connectedAccount) {
+        window.open(`https://koinosblocks.com/address/${connectedAccount.address}`, '_blank');
+      }
+    };
+
+    // Fetch Network Info
+    async function fetchNetworkInfo() {
+      try {
+        const headInfo = await window.kondor.provider.getHeadInfo();
+        const chainId = await window.kondor.provider.getChainId();
+
+        document.getElementById('networkName').textContent = 'Koinos Mainnet';
+        document.getElementById('chainId').textContent = chainId;
+        document.getElementById('rpcUrl').textContent = 'https://api.koinos.io';
+
+        log('Network info fetched', 'success');
+      } catch (error) {
+        log(`Failed to fetch network info: ${error.message}`, 'error');
+      }
+    }
+
+    // Fetch Balance
+    async function fetchBalance() {
+      try {
+        const balanceInfo = document.getElementById('balanceInfo');
+        balanceInfo.innerHTML = '<div style="color:#888">Loading...</div>';
+
+        // In a real dApp, you'd use koilib to read the KOIN contract
+        // For demo, we'll show a placeholder
+        const rc = await window.kondor.provider.getAccountRc(connectedAccount.address);
+        const nonce = await window.kondor.provider.getNonce(connectedAccount.address);
+
+        balanceInfo.innerHTML = `
+          <div style="font-size: 24px; font-weight: bold; color: #00d4aa">-- KOIN</div>
+          <div style="color: #888; font-size: 13px; margin-top: 8px">
+            Mana (RC): ${(BigInt(rc || '0') / BigInt(10**8)).toString()} | Nonce: ${nonce || '0'}
+          </div>
+          <div style="color: #666; font-size: 11px; margin-top: 4px">
+            (Balance requires koilib contract read - demo shows RC/nonce)
+          </div>
+        `;
+
+        log(`Account RC: ${rc}, Nonce: ${nonce}`, 'success');
+      } catch (error) {
+        document.getElementById('balanceInfo').innerHTML = `
+          <div style="color: #ff6b6b">Failed to load: ${error.message}</div>
+        `;
+        log(`Balance fetch failed: ${error.message}`, 'error');
+      }
+    }
+
+    document.getElementById('refreshBalance').onclick = fetchBalance;
+
+    // Sign Message - Uses kondor signer
+    document.getElementById('signMessageBtn').onclick = async () => {
+      const signOutput = document.getElementById('signOutput');
+      try {
+        const message = document.getElementById('messageToSign').value;
+        log(`Requesting signature for: "${message.slice(0, 30)}..."`);
+
+        // Get a signer for the connected address - exactly like real dApps!
+        const signer = await window.kondor.getSigner(connectedAccount.address);
+        const signature = await signer.signMessage(message);
+
+        // Convert signature to hex for display
+        const sigHex = Array.from(signature).map(b => b.toString(16).padStart(2, '0')).join('');
+
+        signOutput.style.display = 'block';
+        signOutput.className = 'output success';
+        signOutput.textContent = `Signature:\n${sigHex}\n\nLength: ${signature.length} bytes`;
+        log('Message signed successfully!', 'success');
+      } catch (error) {
+        signOutput.style.display = 'block';
+        signOutput.className = 'output error';
+        signOutput.textContent = `Error: ${error.message}`;
+        log(`Signing failed: ${error.message}`, 'error');
+      }
+    };
+
+    // Transfer (Demo) - Shows how transaction signing would work
+    document.getElementById('transferBtn').onclick = async () => {
+      const transferOutput = document.getElementById('transferOutput');
+      try {
+        const recipient = document.getElementById('recipientAddress').value;
+        const amount = document.getElementById('transferAmount').value;
+
+        log(`Preparing transfer: ${amount} KOIN to ${recipient.slice(0,8)}...`);
+
+        // In a real dApp, you'd build the transaction with koilib
+        // For demo, we'll create a mock transaction
+        const mockTransaction = {
+          header: {
+            chain_id: await window.kondor.provider.getChainId(),
+            rc_limit: '10000000',
+            nonce: await window.kondor.provider.getNonce(connectedAccount.address),
+            operation_merkle_root: 'EiDXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXA==',
+            payer: connectedAccount.address,
+          },
+          id: 'EiDYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYA==',
+          operations: [{
+            call_contract: {
+              contract_id: '15DJN4a8SgrbGhhGksSBASiSYjGnMU8dGL', // KOIN contract
+              entry_point: 0xdc6f17bb, // transfer
+              args: `Transfer ${amount} KOIN to ${recipient}`, // Simplified
+            }
+          }],
+        };
+
+        transferOutput.style.display = 'block';
+        transferOutput.className = 'output warning';
+        transferOutput.textContent = `Demo Transaction (not sent):\n${JSON.stringify(mockTransaction, null, 2)}\n\n⚠️ In production, this would sign & broadcast via koilib`;
+        log('Transaction prepared (demo mode - not sent)', 'success');
+
+      } catch (error) {
+        transferOutput.style.display = 'block';
+        transferOutput.className = 'output error';
+        transferOutput.textContent = `Error: ${error.message}`;
+        log(`Transfer failed: ${error.message}`, 'error');
+      }
+    };
+
+    // Initial setup
+    updateConnectionUI(false);
+
+    // Check if kondor is available
+    if (typeof window.kondor !== 'undefined') {
+      log('Kondor compatibility layer detected (MetaMask Snap)', 'success');
+    } else {
+      log('window.kondor not found - make sure kondor-compat.js is loaded', 'error');
+    }
+  </script>
+</body>
+</html>
